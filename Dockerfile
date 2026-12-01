@@ -1,5 +1,3 @@
-LABEL org.opencontainers.image.source=https://github.com/winston-bowen/ros2_docker_env
-
 ARG DOCKER_BUILD_ROS_DISTRO="configure_ros_distro_here"
 ARG DOCKER_BUILD_VARIANT="desktop"
 
@@ -14,6 +12,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 FROM ${DOCKER_BUILD_VARIANT}_base
+
+# links the image to its repository in GitHub's container registry
+LABEL org.opencontainers.image.source=https://github.com/winston-bowen/ros2_docker_env
 
 ARG DOCKER_BUILD_ROS_DISTRO
 ARG DOCKER_BUILD_VARIANT

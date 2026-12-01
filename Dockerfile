@@ -1,0 +1,229 @@
+ARG DOCKER_BUILD_ROS_DISTRO="configure_ros_distro_here"
+ARG DOCKER_BUILD_VARIANT="desktop"
+
+FROM osrf/ros:$DOCKER_BUILD_ROS_DISTRO-desktop-full AS desktop_base
+
+FROM ros:$DOCKER_BUILD_ROS_DISTRO AS rpi_base
+
+ARG DOCKER_BUILD_ROS_DISTRO
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y ros-$DOCKER_BUILD_ROS_DISTRO-desktop \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM ${DOCKER_BUILD_VARIANT}_base
+
+ARG DOCKER_BUILD_ROS_DISTRO
+ARG DOCKER_BUILD_VARIANT
+ENV DOCKER_BUILD_ROS_DISTRO=$DOCKER_BUILD_ROS_DISTRO
+ENV DOCKER_BUILD_VARIANT=$DOCKER_BUILD_VARIANT
+
+RUN echo "Building $DOCKER_BUILD_VARIANT image on ROS Distro: $DOCKER_BUILD_ROS_DISTRO"
+RUN echo "--------------------------------------------"
+
+# basic tools
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get update \
+    && apt-get install -y \
+    build-essential \
+    gdb \
+    gdbserver \
+    mingw-w64 \
+    gcc-11  \
+    g++-11  \
+    git \
+    nano \
+    vim \
+    ninja-build \
+    htop \
+    tree \
+    wget \
+    curl \
+    file \
+    xclip \
+    iputils-ping \
+    net-tools \
+    lsb-release  \
+    gnupg \
+    libserial-dev \
+    joystick \
+    jstest-gtk \
+    evince \
+    # The gcc-multilib meta-package conflicts with cross-compilers, so install
+    # the versioned packages it would pull in and recreate the one thing it
+    # adds itself: the /usr/include/asm link that -m32 builds need. The armhf
+    # cross-compiler builds firmware for 32-bit ARM Linux boards (BeagleBone).
+    && if [ "$DOCKER_BUILD_VARIANT" = "desktop" ]; then \
+      gcc_major="$(gcc -dumpversion | cut -d. -f1)" \
+      && apt-get install -y \
+        "gcc-${gcc_major}-multilib" \
+        "g++-${gcc_major}-multilib" \
+        g++-arm-linux-gnueabihf \
+      && ln -sf x86_64-linux-gnu/asm /usr/include/asm; \
+    fi \
+    && rm -rf /var/lib/apt/lists/*
+
+
+# install cmake
+# 1. Install python3-venv
+RUN apt-get update && apt-get install -y \
+    python3-venv \
+    python3-pip \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# 2. Create the virtual environment in a central location (e.g., /opt/cmake-env)
+RUN python3 -m venv --system-site-packages /opt/cmake-env
+
+# 3. Use the venv's pip to install cmake
+RUN /opt/cmake-env/bin/pip install --no-cache-dir --upgrade cmake
+
+# 4. Add the venv's bin directory to the PATH so 'cmake' works everywhere
+ENV PATH="/opt/cmake-env/bin:$PATH"
+
+RUN apt-get update
+RUN apt-get upgrade -y
+
+# install pip and tf_transform
+RUN apt-get update && apt-get upgrade -y && apt-get update
+RUN apt-get install -y  \
+    python3-transforms3d -y \
+    python3-websockets -y
+RUN rm -rf /var/lib/apt/lists/*
+
+
+# basic ROS
+RUN apt-get update && apt-get upgrade -y && apt-get update
+RUN apt install -y \
+    ros-$DOCKER_BUILD_ROS_DISTRO-urdf-tutorial \
+    ros-$DOCKER_BUILD_ROS_DISTRO-ros2-controllers \
+    ros-$DOCKER_BUILD_ROS_DISTRO-ros2-control \
+    ros-$DOCKER_BUILD_ROS_DISTRO-*-ros2-control \
+    ros-$DOCKER_BUILD_ROS_DISTRO-joint-state-publisher-gui \
+    ros-$DOCKER_BUILD_ROS_DISTRO-joy \
+    ros-$DOCKER_BUILD_ROS_DISTRO-joy-teleop \
+    ros-$DOCKER_BUILD_ROS_DISTRO-turtlesim \
+    ros-$DOCKER_BUILD_ROS_DISTRO-robot-localization \
+    ros-$DOCKER_BUILD_ROS_DISTRO-tf-transformations \
+    ros-$DOCKER_BUILD_ROS_DISTRO-plotjuggler-ros \
+    ros-$DOCKER_BUILD_ROS_DISTRO-key-teleop \
+    ros-$DOCKER_BUILD_ROS_DISTRO-twist-mux \
+    ros-dev-tools \
+    ros-$DOCKER_BUILD_ROS_DISTRO-rplidar-ros \
+    ros-$DOCKER_BUILD_ROS_DISTRO-xacro \
+    ros-$DOCKER_BUILD_ROS_DISTRO-rmw-cyclonedds-cpp \
+    ros-$DOCKER_BUILD_ROS_DISTRO-cyclonedds \
+    && rm -rf /var/lib/apt/lists/*
+
+# nav2 ROS
+RUN apt-get update && apt-get upgrade -y && apt-get update
+RUN apt install -y \
+    ros-$DOCKER_BUILD_ROS_DISTRO-nav2* \
+    && rm -rf /var/lib/apt/lists/*
+
+
+# Gazebo Sim
+RUN if [ "$DOCKER_BUILD_VARIANT" = "desktop" ]; then \
+      apt-get update \
+      && apt-get upgrade -y \
+      && apt-get install -y \
+        ros-$DOCKER_BUILD_ROS_DISTRO-ros-gz \
+        ros-$DOCKER_BUILD_ROS_DISTRO-gz-ros2-control; \
+    fi \
+    && rm -rf /var/lib/apt/lists/*
+
+
+# Base utilities, bubblewrap is required for codex
+RUN apt-get update \
+      && apt-get install -y \
+        ca-certificates \
+        less \
+        jq \
+        ripgrep \
+        procps \
+        xz-utils \
+        bubblewrap \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Node.js 22 (example method)
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+      && apt-get update \
+      && apt-get install -y nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# Give npm global installs a prefix that the dev user can write to, so CLIs
+# like `codex` can self-update at runtime without needing root (avoids EACCES
+# on /usr/lib/node_modules, which stays root-owned).
+ENV NPM_CONFIG_PREFIX=/usr/local/share/npm-global
+ENV PATH="${NPM_CONFIG_PREFIX}/bin:${PATH}"
+RUN mkdir -p "${NPM_CONFIG_PREFIX}"
+
+# Install Copilot CLI, Claude CLI, Gemini CLI, Codex CLI
+RUN npm install -g \
+        @github/copilot \
+        @anthropic-ai/claude-code \
+        @google/gemini-cli \
+        @openai/codex
+
+# Example of copying a file
+COPY config/ /site_config/
+
+
+# --- Remove default user to free UID 1000 ---
+RUN userdel -r ubuntu || true
+
+# --- Install sudo before user creation ---
+RUN apt-get update && apt-get install -y sudo && rm -rf /var/lib/apt/lists/*
+
+ENV DEV_CONTAINER_NAME=ros-dev
+
+# --- Create non-root user ---
+ARG USERNAME=ros
+ARG USER_UID=1000
+ARG USER_GID=$USER_UID
+
+RUN set -eux; \
+  if ! getent group "${USER_GID}" > /dev/null; then \
+    groupadd --gid "${USER_GID}" "${USERNAME}"; \
+  fi; \
+  existing_user_by_uid="$(getent passwd "${USER_UID}" | cut -d: -f1 || true)"; \
+  if id -u "${USERNAME}" > /dev/null 2>&1; then \
+    usermod --uid "${USER_UID}" --gid "${USER_GID}" --shell /bin/bash "${USERNAME}"; \
+  elif [ -n "${existing_user_by_uid}" ]; then \
+    usermod --login "${USERNAME}" --home "/home/${USERNAME}" --move-home \
+      --gid "${USER_GID}" --shell /bin/bash "${existing_user_by_uid}"; \
+  else \
+    useradd -s /bin/bash --uid "${USER_UID}" --gid "${USER_GID}" -m "${USERNAME}"; \
+  fi; \
+  mkdir -p "/home/${USERNAME}/.config"; \
+  chown -R "${USER_UID}:${USER_GID}" "/home/${USERNAME}"
+
+# --- Let the dev user manage/update globally-installed npm CLIs without sudo ---
+RUN chown -R "${USER_UID}:${USER_GID}" "${NPM_CONFIG_PREFIX}"
+
+# --- Give sudo access ---
+RUN apt-get update \
+  && apt-get install -y sudo \
+  && echo $USERNAME ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/$USERNAME\
+  && chmod 0440 /etc/sudoers.d/$USERNAME \
+  && rm -rf /var/lib/apt/lists/*
+
+# --- Copy entrypoint and bashrc ---
+COPY entrypoint.sh /entrypoint.sh
+COPY bashrc /home/${USERNAME}/.bashrc
+RUN apt-get update && apt-get install -y \
+    hstr \
+    bash-completion \
+    && rm -rf /var/lib/apt/lists/*
+RUN hstr --show-configuration >> /home/${USERNAME}/.bashrc
+# Ensure history file exists for the configured user so hstr doesn't error.
+RUN touch /home/${USERNAME}/.bash_history \
+  && chown ${USER_UID}:${USER_GID} /home/${USERNAME}/.bashrc /home/${USERNAME}/.bash_history
+ARG UBUNTU_VERSION=24.04
+
+# --- Switch user and set defaults ---
+WORKDIR /home/${USERNAME}
+USER ${USERNAME}
+ENTRYPOINT ["/bin/bash", "/entrypoint.sh"]
+CMD ["bash"]

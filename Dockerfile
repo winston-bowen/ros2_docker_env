@@ -1,3 +1,5 @@
+LABEL org.opencontainers.image.source=https://github.com/winston-bowen/ros2_docker_env
+
 ARG DOCKER_BUILD_ROS_DISTRO="configure_ros_distro_here"
 ARG DOCKER_BUILD_VARIANT="desktop"
 

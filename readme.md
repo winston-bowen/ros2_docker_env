@@ -11,8 +11,9 @@ for the Raspberry Pi (arm64, without Gazebo).
   plus `ros-<distro>-desktop` on the Raspberry Pi.
 - **ROS packages**: ros2_control and ros2_controllers, nav2, robot_localization,
   twist_mux, joy and joy_teleop, key_teleop, xacro, rplidar_ros, PlotJuggler,
-  Cyclone DDS, and the ros-dev-tools. On the desktop also Gazebo
-  (`ros_gz`, `gz_ros2_control`).
+  Cyclone DDS, camera_ros (libcamera, including the Raspberry Pi 5's cameras),
+  stereo_image_proc and the compressed image transports, and the ros-dev-tools.
+  On the desktop also Gazebo (`ros_gz`, `gz_ros2_control`).
 - **Python**: transforms3d, websockets.
 - **Build tools**: build-essential, gcc/g++ 11, ninja, gdb and gdbserver, MinGW,
   and the latest CMake (from pip, in `/opt/cmake-env`). On the desktop also the
@@ -21,8 +22,8 @@ for the Raspberry Pi (arm64, without Gazebo).
   joystick tools, hstr and bash completion.
 - **Node.js 22** with the Copilot, Claude Code, Gemini and Codex CLIs, installed
   where the user can update them without sudo.
-- **A user** `ros` (UID and GID 1000, passwordless sudo) whose shell sources
-  ROS on start.
+- **A user** `ros` (UID and GID 1000, passwordless sudo, in the video group for
+  cameras) whose shell sources ROS on start.
 
 ## Build
 

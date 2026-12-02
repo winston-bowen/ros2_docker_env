@@ -125,6 +125,16 @@ RUN apt install -y \
     ros-$DOCKER_BUILD_ROS_DISTRO-nav2* \
     && rm -rf /var/lib/apt/lists/*
 
+# cameras and stereo vision ROS: camera_ros (libcamera, including the Raspberry
+# Pi 5's cameras), stereo_image_proc (with image_proc) and the compressed image
+# transports
+RUN apt-get update && apt-get upgrade -y && apt-get update
+RUN apt install -y \
+    ros-$DOCKER_BUILD_ROS_DISTRO-camera-ros \
+    ros-$DOCKER_BUILD_ROS_DISTRO-stereo-image-proc \
+    ros-$DOCKER_BUILD_ROS_DISTRO-image-transport-plugins \
+    && rm -rf /var/lib/apt/lists/*
+
 
 # Gazebo Sim
 RUN if [ "$DOCKER_BUILD_VARIANT" = "desktop" ]; then \
@@ -201,6 +211,10 @@ RUN set -eux; \
   fi; \
   mkdir -p "/home/${USERNAME}/.config"; \
   chown -R "${USER_UID}:${USER_GID}" "/home/${USERNAME}"
+
+# --- Camera access: the Raspberry Pi 5's cameras need /dev/dma_heap, which
+# belongs to the video group (GID 44 on Raspberry Pi OS and in the image) ---
+RUN usermod -aG video "${USERNAME}"
 
 # --- Let the dev user manage/update globally-installed npm CLIs without sudo ---
 RUN chown -R "${USER_UID}:${USER_GID}" "${NPM_CONFIG_PREFIX}"

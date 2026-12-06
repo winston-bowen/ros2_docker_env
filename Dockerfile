@@ -147,6 +147,15 @@ RUN apt-get update && apt install -y \
     ros-$DOCKER_BUILD_ROS_DISTRO-laser-filters \
     && rm -rf /var/lib/apt/lists/*
 
+# visual odometry and mapping (RTAB-Map's nodes, without its viewers), and
+# depth_image_proc to register a depth image to its color camera
+RUN apt-get update && apt install -y \
+    ros-$DOCKER_BUILD_ROS_DISTRO-rtabmap-odom \
+    ros-$DOCKER_BUILD_ROS_DISTRO-rtabmap-slam \
+    ros-$DOCKER_BUILD_ROS_DISTRO-rtabmap-sync \
+    ros-$DOCKER_BUILD_ROS_DISTRO-depth-image-proc \
+    && rm -rf /var/lib/apt/lists/*
+
 # Raspberry Pi cameras: the ROS repos' libcamera is upstream's, which does not
 # drive the cameras under the Raspberry Pi kernel, so the Raspberry Pi image
 # builds Raspberry Pi's libcamera with camera_ros in a workspace, as camera_ros

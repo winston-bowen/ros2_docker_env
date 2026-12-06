@@ -8,7 +8,7 @@ for the Raspberry Pi (arm64, without Gazebo).
 ## What is in the image
 
 - **ROS 2**: `osrf/ros:<distro>-desktop-full` on the desktop; `ros:<distro>`
-  plus `ros-<distro>-desktop` on the Raspberry Pi.
+  plus `ros-<distro>-desktop` on the Raspberry Pi and the Jetson.
 - **ROS packages**: ros2_control and ros2_controllers, nav2, robot_localization,
   twist_mux, joy and joy_teleop, key_teleop, xacro, rplidar_ros, PlotJuggler,
   Cyclone DDS, camera_ros, stereo_image_proc and the compressed image
@@ -17,7 +17,8 @@ for the Raspberry Pi (arm64, without Gazebo).
   and the ros-dev-tools. On the desktop also Gazebo (`ros_gz`,
   `gz_ros2_control`). On the Raspberry Pi, camera_ros is built in
   `/opt/camera_ws` with Raspberry Pi's own libcamera, which its cameras need
-  (the ROS repos' libcamera is upstream's).
+  (the ROS repos' libcamera is upstream's). On the Jetson,
+  camera_ros comes from the ROS repos, for USB cameras.
 - **Python**: transforms3d, websockets.
 - **Build tools**: build-essential, gcc/g++ 11, ninja, gdb and gdbserver, MinGW,
   and the latest CMake (from pip, in `/opt/cmake-env`). On the desktop also the
@@ -39,6 +40,12 @@ Desktop:
 Raspberry Pi, built on the Pi:
 
     docker build --build-arg DOCKER_BUILD_ROS_DISTRO=jazzy --build-arg DOCKER_BUILD_VARIANT=rpi -t ros2_docker_env:rpi_jazzy .
+
+Jetson (JetPack 7), built on the Jetson: the Raspberry Pi's arm64 ROS, with
+camera_ros from the ROS repos for USB cameras instead of the Raspberry Pi's own
+camera stack. It has no CUDA: GPU work would need NVIDIA's L4T base images.
+
+    docker build --build-arg DOCKER_BUILD_ROS_DISTRO=jazzy --build-arg DOCKER_BUILD_VARIANT=jetson -t ros2_docker_env:jetson_jazzy .
 
 Raspberry Pi, cross-built on an x86_64 Linux host:
 

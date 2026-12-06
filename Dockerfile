@@ -11,6 +11,10 @@ RUN apt-get update \
     && apt-get install -y ros-$DOCKER_BUILD_ROS_DISTRO-desktop \
     && rm -rf /var/lib/apt/lists/*
 
+# The Jetson (JetPack 7, Ubuntu 24.04): the Raspberry Pi's arm64 ROS, without the
+# Raspberry Pi's own camera stack
+FROM rpi_base AS jetson_base
+
 FROM ${DOCKER_BUILD_VARIANT}_base
 
 # links the image to its repository in GitHub's container registry
@@ -126,12 +130,13 @@ RUN apt install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # cameras and stereo vision ROS: stereo_image_proc (with image_proc) and the
-# compressed image transports; camera_ros from the ROS repos on the desktop
+# compressed image transports; camera_ros from the ROS repos on the desktop and
+# the Jetson (USB cameras)
 RUN apt-get update && apt-get upgrade -y && apt-get update
 RUN apt install -y \
     ros-$DOCKER_BUILD_ROS_DISTRO-stereo-image-proc \
     ros-$DOCKER_BUILD_ROS_DISTRO-image-transport-plugins \
-    && if [ "$DOCKER_BUILD_VARIANT" = "desktop" ]; then \
+    && if [ "$DOCKER_BUILD_VARIANT" = "desktop" ] || [ "$DOCKER_BUILD_VARIANT" = "jetson" ]; then \
          apt install -y ros-$DOCKER_BUILD_ROS_DISTRO-camera-ros; \
        fi \
     && rm -rf /var/lib/apt/lists/*

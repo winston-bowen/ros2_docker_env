@@ -141,14 +141,13 @@ RUN apt install -y \
        fi \
     && rm -rf /var/lib/apt/lists/*
 
-# The X3 Plus's HP60C depth camera on the Jetson: what Angstrong's ascamera ROS 2
-# driver (from Yahboom's HP60C download, built in its own workspace) builds against
+# The X3 Plus's HP60C depth camera on the Jetson: Angstrong's ascamera ROS 2
+# driver (romi_bot's workspace) builds against PCL, which the desktop image's
+# desktop-full already has
 RUN if [ "$DOCKER_BUILD_VARIANT" = "jetson" ]; then \
       apt-get update && apt install -y \
-        libgflags-dev nlohmann-json3-dev libgoogle-glog-dev libpcl-dev \
+        libpcl-dev \
         ros-$DOCKER_BUILD_ROS_DISTRO-pcl-conversions \
-        ros-$DOCKER_BUILD_ROS_DISTRO-image-publisher \
-        ros-$DOCKER_BUILD_ROS_DISTRO-camera-info-manager \
       && rm -rf /var/lib/apt/lists/*; \
     fi
 

@@ -138,6 +138,8 @@ echo "Docker image variant: ${DOCKER_BUILD_VARIANT:-desktop}"
 echo "Docker ROS Distro: $DOCKER_BUILD_ROS_DISTRO"
 
 source /opt/ros/"${DOCKER_BUILD_ROS_DISTRO}"/setup.bash
+# camera_ros with Raspberry Pi's libcamera, in the Raspberry Pi image
+if [ -f /opt/camera_ws/install/setup.bash ]; then source /opt/camera_ws/install/setup.bash; fi
 source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
 export ROS_DOMAIN_ID=1
 

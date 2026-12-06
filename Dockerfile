@@ -125,14 +125,40 @@ RUN apt install -y \
     ros-$DOCKER_BUILD_ROS_DISTRO-nav2* \
     && rm -rf /var/lib/apt/lists/*
 
-# cameras and stereo vision ROS: camera_ros (libcamera, including the Raspberry
-# Pi 5's cameras), stereo_image_proc (with image_proc) and the compressed image
-# transports
+# cameras and stereo vision ROS: stereo_image_proc (with image_proc) and the
+# compressed image transports; camera_ros from the ROS repos on the desktop
 RUN apt-get update && apt-get upgrade -y && apt-get update
 RUN apt install -y \
-    ros-$DOCKER_BUILD_ROS_DISTRO-camera-ros \
     ros-$DOCKER_BUILD_ROS_DISTRO-stereo-image-proc \
     ros-$DOCKER_BUILD_ROS_DISTRO-image-transport-plugins \
+    && if [ "$DOCKER_BUILD_VARIANT" = "desktop" ]; then \
+         apt install -y ros-$DOCKER_BUILD_ROS_DISTRO-camera-ros; \
+       fi \
+    && rm -rf /var/lib/apt/lists/*
+
+# Raspberry Pi cameras: the ROS repos' libcamera is upstream's, which does not
+# drive the cameras under the Raspberry Pi kernel, so the Raspberry Pi image
+# builds Raspberry Pi's libcamera with camera_ros in a workspace, as camera_ros
+# documents for Ubuntu. LIBCAMERA_VERSION matches Raspberry Pi OS's libcamera.
+ARG LIBCAMERA_VERSION=v0.8.0+rpt20261104
+ARG CAMERA_ROS_VERSION=0.8.1
+RUN if [ "$DOCKER_BUILD_VARIANT" = "rpi" ]; then \
+      apt-get update \
+      && apt-get install -y \
+        meson python3-ply python3-colcon-meson pkg-config python3-yaml python3-jinja2 \
+        libyaml-dev libssl-dev libudev-dev libdw-dev libboost-dev nlohmann-json3-dev \
+        ros-$DOCKER_BUILD_ROS_DISTRO-camera-info-manager \
+      && mkdir -p /opt/camera_ws/src \
+      && git clone --depth 1 --branch $LIBCAMERA_VERSION https://github.com/raspberrypi/libcamera.git /opt/camera_ws/src/libcamera \
+      && git clone --depth 1 --branch $CAMERA_ROS_VERSION https://github.com/christianrauch/camera_ros.git /opt/camera_ws/src/camera_ros \
+      && cd /opt/camera_ws \
+      && . /opt/ros/$DOCKER_BUILD_ROS_DISTRO/setup.sh \
+      && colcon build --event-handlers console_direct- \
+        --cmake-args -DCMAKE_BUILD_TYPE=Release \
+        --meson-args -Dpipelines=rpi/vc4,rpi/pisp -Dipas=rpi/vc4,rpi/pisp -Dv4l2=false -Dgstreamer=disabled \
+          -Dtest=false -Dlc-compliance=disabled -Dcam=disabled -Dqcam=disabled -Ddocumentation=disabled -Dpycamera=disabled \
+      && rm -rf /opt/camera_ws/build /opt/camera_ws/log; \
+    fi \
     && rm -rf /var/lib/apt/lists/*
 
 

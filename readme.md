@@ -11,9 +11,11 @@ for the Raspberry Pi (arm64, without Gazebo).
   plus `ros-<distro>-desktop` on the Raspberry Pi.
 - **ROS packages**: ros2_control and ros2_controllers, nav2, robot_localization,
   twist_mux, joy and joy_teleop, key_teleop, xacro, rplidar_ros, PlotJuggler,
-  Cyclone DDS, camera_ros (libcamera, including the Raspberry Pi 5's cameras),
-  stereo_image_proc and the compressed image transports, and the ros-dev-tools.
-  On the desktop also Gazebo (`ros_gz`, `gz_ros2_control`).
+  Cyclone DDS, camera_ros, stereo_image_proc and the compressed image
+  transports, and the ros-dev-tools. On the desktop also Gazebo (`ros_gz`,
+  `gz_ros2_control`). On the Raspberry Pi, camera_ros is built in
+  `/opt/camera_ws` with Raspberry Pi's own libcamera, which its cameras need
+  (the ROS repos' libcamera is upstream's).
 - **Python**: transforms3d, websockets.
 - **Build tools**: build-essential, gcc/g++ 11, ninja, gdb and gdbserver, MinGW,
   and the latest CMake (from pip, in `/opt/cmake-env`). On the desktop also the
@@ -72,6 +74,9 @@ With the host's display and GPU, and a folder of your code mounted:
   `card*` and `renderD*`. Without them Gazebo and RViz render in software
   ("MESA: error: Failed to query drm device"), which is far slower: a
   simulation with cameras can drop to a few percent of real time.
+- On the Raspberry Pi, its cameras need the devices and udev's database:
+  `-v /dev:/dev --device-cgroup-rule='c *:* rmw' -v /run/udev:/run/udev:ro`.
+  libcamera only uses cameras that udev has set up.
 - An NVIDIA GPU needs the NVIDIA Container Toolkit on the host and
   `--gpus all -e NVIDIA_DRIVER_CAPABILITIES=all`; that is not covered here yet.
 - To keep settings across containers, mount them too, for example a folder for

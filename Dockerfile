@@ -136,6 +136,17 @@ RUN apt install -y \
        fi \
     && rm -rf /var/lib/apt/lists/*
 
+# arm motion planning (MoveIt 2) and laser scan filtering
+RUN apt-get update && apt install -y \
+    ros-$DOCKER_BUILD_ROS_DISTRO-moveit \
+    ros-$DOCKER_BUILD_ROS_DISTRO-moveit-ros-perception \
+    ros-$DOCKER_BUILD_ROS_DISTRO-moveit-planners-chomp \
+    ros-$DOCKER_BUILD_ROS_DISTRO-moveit-setup-assistant \
+    ros-$DOCKER_BUILD_ROS_DISTRO-pick-ik \
+    ros-$DOCKER_BUILD_ROS_DISTRO-moveit-py \
+    ros-$DOCKER_BUILD_ROS_DISTRO-laser-filters \
+    && rm -rf /var/lib/apt/lists/*
+
 # Raspberry Pi cameras: the ROS repos' libcamera is upstream's, which does not
 # drive the cameras under the Raspberry Pi kernel, so the Raspberry Pi image
 # builds Raspberry Pi's libcamera with camera_ros in a workspace, as camera_ros

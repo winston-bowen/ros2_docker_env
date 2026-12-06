@@ -12,7 +12,8 @@ for the Raspberry Pi (arm64, without Gazebo).
 - **ROS packages**: ros2_control and ros2_controllers, nav2, robot_localization,
   twist_mux, joy and joy_teleop, key_teleop, xacro, rplidar_ros, PlotJuggler,
   Cyclone DDS, camera_ros, stereo_image_proc and the compressed image
-  transports, and the ros-dev-tools. On the desktop also Gazebo (`ros_gz`,
+  transports, MoveIt 2 (with its perception, setup assistant, pick_ik and moveit_py), laser_filters,
+  and the ros-dev-tools. On the desktop also Gazebo (`ros_gz`,
   `gz_ros2_control`). On the Raspberry Pi, camera_ros is built in
   `/opt/camera_ws` with Raspberry Pi's own libcamera, which its cameras need
   (the ROS repos' libcamera is upstream's).

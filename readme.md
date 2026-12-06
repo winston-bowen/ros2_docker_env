@@ -43,10 +43,22 @@ Raspberry Pi, built on the Pi:
 
 Jetson (JetPack 7), built on the Jetson: the Raspberry Pi's arm64 ROS, with
 camera_ros from the ROS repos for USB cameras instead of the Raspberry Pi's own
-camera stack. It has no CUDA: GPU work would need NVIDIA's L4T base images. It also has what the
-HP60C depth camera's ascamera driver builds against.
+camera stack. It has the GPU stack JetPack 7.2 has, from JetPack's apt repository: the CUDA 13.2
+toolkit, cuDNN 9 and TensorRT 10. It also has what the HP60C depth camera's
+ascamera driver builds against.
 
     docker build --build-arg DOCKER_BUILD_ROS_DISTRO=jazzy --build-arg DOCKER_BUILD_VARIANT=jetson -t ros2_docker_env:jetson_jazzy .
+
+Jetson on NVIDIA's CUDA image (JetPack 7), built on the Jetson: the same, but on
+`nvcr.io/nvidia/cuda:13.2.1-cudnn-devel-ubuntu24.04` (CUDA and cuDNN from NVIDIA's
+image, TensorRT from JetPack's repository, ROS 2 installed on top). NVIDIA
+publishes no JetPack 7 container (`l4t-jetpack` ends at JetPack 6) and points
+JetPack 7 users to its CUDA images.
+
+    docker build --build-arg DOCKER_BUILD_ROS_DISTRO=jazzy --build-arg DOCKER_BUILD_VARIANT=jetpack -t ros2_docker_env:jetpack_jazzy .
+
+Either needs NVIDIA's runtime to reach the GPU: run it with
+`--runtime nvidia --gpus all` (the NVIDIA Container Toolkit comes with JetPack).
 
 Raspberry Pi, cross-built on an x86_64 Linux host:
 

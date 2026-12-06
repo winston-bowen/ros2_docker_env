@@ -12,8 +12,30 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 # The Jetson (JetPack 7, Ubuntu 24.04): the Raspberry Pi's arm64 ROS, without the
-# Raspberry Pi's own camera stack
+# Raspberry Pi's own camera stack; CUDA, cuDNN and TensorRT come from JetPack's
+# apt repository below
 FROM rpi_base AS jetson_base
+
+# The Jetson on NVIDIA's own CUDA image: NVIDIA publishes no JetPack 7 container
+# (l4t-jetpack ends at JetPack 6) and points JetPack 7 users to its CUDA images,
+# which run on the Jetson since JetPack 7.2 gave Orin the same (SBSA) driver as
+# NVIDIA's arm64 servers. CUDA 13.2 to match JetPack 7.2 (13.2.1 is the newest
+# 13.2 published for arm64), with cuDNN; ROS 2 installed as the ROS images do.
+FROM nvcr.io/nvidia/cuda:13.2.1-cudnn-devel-ubuntu24.04 AS jetpack_base
+
+ARG DOCKER_BUILD_ROS_DISTRO
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 ROS_DISTRO=$DOCKER_BUILD_ROS_DISTRO
+RUN apt-get update \
+    && apt-get install -y curl gnupg2 lsb-release software-properties-common locales tzdata \
+    && add-apt-repository -y universe \
+    && ros_apt_source_version="$(curl -s https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest | grep -F tag_name | awk -F'"' '{print $4}')" \
+    && curl -L -o /tmp/ros2-apt-source.deb \
+       "https://github.com/ros-infrastructure/ros-apt-source/releases/download/${ros_apt_source_version}/ros2-apt-source_${ros_apt_source_version}.$(. /etc/os-release && echo $VERSION_CODENAME)_all.deb" \
+    && apt-get install -y /tmp/ros2-apt-source.deb && rm /tmp/ros2-apt-source.deb \
+    && apt-get update && apt-get upgrade -y \
+    && apt-get install -y ros-$DOCKER_BUILD_ROS_DISTRO-desktop ros-dev-tools python3-rosdep \
+    && rosdep init \
+    && rm -rf /var/lib/apt/lists/*
 
 FROM ${DOCKER_BUILD_VARIANT}_base
 
@@ -27,6 +49,29 @@ ENV DOCKER_BUILD_VARIANT=$DOCKER_BUILD_VARIANT
 
 RUN echo "Building $DOCKER_BUILD_VARIANT image on ROS Distro: $DOCKER_BUILD_ROS_DISTRO"
 RUN echo "--------------------------------------------"
+
+# Full GPU use on the Jetson (both Jetson variants): the CUDA 13.2 toolkit, cuDNN
+# 9 and TensorRT 10, the versions JetPack 7.2 has, from JetPack's own apt
+# repository (the jetpack variant's base already has CUDA and cuDNN). The
+# container must be run with NVIDIA's runtime (--runtime nvidia --gpus all),
+# which brings in the GPU devices and the driver; these variables tell it to
+# bring all of it (compute, video, graphics).
+ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=all
+RUN if [ "$DOCKER_BUILD_VARIANT" = "jetson" ] || [ "$DOCKER_BUILD_VARIANT" = "jetpack" ]; then \
+      apt-get update && apt-get install -y curl ca-certificates gnupg \
+      && curl -fsSL https://repo.download.nvidia.com/jetson/jetson-ota-public.asc \
+         | gpg --dearmor -o /usr/share/keyrings/jetson-ota.gpg \
+      && echo "deb [signed-by=/usr/share/keyrings/jetson-ota.gpg] https://repo.download.nvidia.com/jetson/common r39.2 main" \
+         > /etc/apt/sources.list.d/nvidia-jetpack.list \
+      && apt-get update \
+      && if [ "$DOCKER_BUILD_VARIANT" = "jetson" ]; then \
+           apt-get install -y cuda-toolkit-13-2 libcudnn9-dev-cuda-13 tensorrt; \
+         else \
+           apt-get install -y tensorrt; \
+         fi \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
+ENV PATH=/usr/local/cuda/bin:$PATH
 
 # basic tools
 RUN apt-get update \
@@ -136,7 +181,8 @@ RUN apt-get update && apt-get upgrade -y && apt-get update
 RUN apt install -y \
     ros-$DOCKER_BUILD_ROS_DISTRO-stereo-image-proc \
     ros-$DOCKER_BUILD_ROS_DISTRO-image-transport-plugins \
-    && if [ "$DOCKER_BUILD_VARIANT" = "desktop" ] || [ "$DOCKER_BUILD_VARIANT" = "jetson" ]; then \
+    && if [ "$DOCKER_BUILD_VARIANT" = "desktop" ] || [ "$DOCKER_BUILD_VARIANT" = "jetson" ] \
+          || [ "$DOCKER_BUILD_VARIANT" = "jetpack" ]; then \
          apt install -y ros-$DOCKER_BUILD_ROS_DISTRO-camera-ros; \
        fi \
     && rm -rf /var/lib/apt/lists/*
@@ -144,7 +190,7 @@ RUN apt install -y \
 # The X3 Plus's HP60C depth camera on the Jetson: Angstrong's ascamera ROS 2
 # driver (romi_bot's workspace) builds against PCL, which the desktop image's
 # desktop-full already has
-RUN if [ "$DOCKER_BUILD_VARIANT" = "jetson" ]; then \
+RUN if [ "$DOCKER_BUILD_VARIANT" = "jetson" ] || [ "$DOCKER_BUILD_VARIANT" = "jetpack" ]; then \
       apt-get update && apt install -y \
         libpcl-dev \
         ros-$DOCKER_BUILD_ROS_DISTRO-pcl-conversions \

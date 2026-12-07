@@ -44,7 +44,7 @@ Raspberry Pi, built on the Pi:
 Jetson (JetPack 7), built on the Jetson: the Raspberry Pi's arm64 ROS, with
 camera_ros from the ROS repos for USB cameras instead of the Raspberry Pi's own
 camera stack. It has the GPU stack JetPack 7.2 has, from JetPack's apt repository: the CUDA 13.2
-toolkit, cuDNN 9 and TensorRT 10. It also has what the HP60C depth camera's
+toolkit, cuDNN 9.20 and TensorRT 10.16 (the JetPack 7.2.1 versions). It also has what the HP60C depth camera's
 ascamera driver builds against.
 
     docker build --build-arg DOCKER_BUILD_ROS_DISTRO=jazzy --build-arg DOCKER_BUILD_VARIANT=jetson -t ros2_docker_env:jetson_jazzy .

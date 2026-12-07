@@ -51,8 +51,10 @@ RUN echo "Building $DOCKER_BUILD_VARIANT image on ROS Distro: $DOCKER_BUILD_ROS_
 RUN echo "--------------------------------------------"
 
 # Full GPU use on the Jetson (both Jetson variants): the CUDA 13.2 toolkit, cuDNN
-# 9 and TensorRT 10, the versions JetPack 7.2 has, from JetPack's own apt
+# 9.20 and TensorRT 10.16, the versions JetPack 7.2.1 has, from JetPack's own apt
 # repository (the jetpack variant's base already has CUDA and cuDNN). The
+# versions are pinned: the repository also has TensorRT 11 built for CUDA 13.4,
+# which apt would otherwise pick. The
 # container must be run with NVIDIA's runtime (--runtime nvidia --gpus all),
 # which brings in the GPU devices and the driver; these variables tell it to
 # bring all of it (compute, video, graphics).
@@ -65,9 +67,12 @@ RUN if [ "$DOCKER_BUILD_VARIANT" = "jetson" ] || [ "$DOCKER_BUILD_VARIANT" = "je
          > /etc/apt/sources.list.d/nvidia-jetpack.list \
       && apt-get update \
       && if [ "$DOCKER_BUILD_VARIANT" = "jetson" ]; then \
-           apt-get install -y cuda-toolkit-13-2 libcudnn9-dev-cuda-13 tensorrt; \
+           apt-get install -y cuda-toolkit-13-2 \
+             libcudnn9-cuda-13=9.20.0.46-1 libcudnn9-headers-cuda-13=9.20.0.46-1 \
+             libcudnn9-dev-cuda-13=9.20.0.46-1 \
+             tensorrt=10.16.2.10-1+cuda13.2; \
          else \
-           apt-get install -y tensorrt; \
+           apt-get install -y tensorrt=10.16.2.10-1+cuda13.2; \
          fi \
       && rm -rf /var/lib/apt/lists/*; \
     fi

@@ -141,6 +141,7 @@ source /opt/ros/"${DOCKER_BUILD_ROS_DISTRO}"/setup.bash
 # camera_ros with Raspberry Pi's libcamera, in the Raspberry Pi image
 if [ -f /opt/camera_ws/install/setup.bash ]; then source /opt/camera_ws/install/setup.bash; fi
 source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
-export ROS_DOMAIN_ID=1
+# 1 unless the container was started with its own (docker run -e ROS_DOMAIN_ID=...)
+export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-1}
 
 echo "ROS_DOMAIN_ID: $ROS_DOMAIN_ID"

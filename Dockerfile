@@ -52,12 +52,13 @@ RUN echo "--------------------------------------------"
 
 # Full GPU use on the Jetson (both Jetson variants): the CUDA 13.2 toolkit, cuDNN
 # 9.20 and TensorRT 10.16, the versions JetPack 7.2.1 has, from JetPack's own apt
-# repository (the jetpack variant's base already has CUDA and cuDNN). The
-# versions are pinned: the repository also has TensorRT 11 built for CUDA 13.4,
-# which apt would otherwise pick. The
-# container must be run with NVIDIA's runtime (--runtime nvidia --gpus all),
-# which brings in the GPU devices and the driver; these variables tell it to
-# bring all of it (compute, video, graphics).
+# repository (the jetpack variant's base already has CUDA and cuDNN). An apt
+# preferences file pins cuDNN and every TensorRT package: JetPack's repository
+# also has TensorRT 11 for CUDA 13.4, and the CUDA image's repository others,
+# which apt would otherwise mix in. (apt reads a preferences.d file only if its
+# name has no dots or ends in .pref.) The container must be run with NVIDIA's
+# runtime (--runtime nvidia --gpus all), which brings in the GPU devices and the
+# driver; these variables tell it to bring all of it (compute, video, graphics).
 ENV NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=all
 RUN if [ "$DOCKER_BUILD_VARIANT" = "jetson" ] || [ "$DOCKER_BUILD_VARIANT" = "jetpack" ]; then \
       apt-get update && apt-get install -y curl ca-certificates gnupg \
@@ -65,14 +66,15 @@ RUN if [ "$DOCKER_BUILD_VARIANT" = "jetson" ] || [ "$DOCKER_BUILD_VARIANT" = "je
          | gpg --dearmor -o /usr/share/keyrings/jetson-ota.gpg \
       && echo "deb [signed-by=/usr/share/keyrings/jetson-ota.gpg] https://repo.download.nvidia.com/jetson/common r39.2 main" \
          > /etc/apt/sources.list.d/nvidia-jetpack.list \
+      && for packages in "tensorrt*" "libnvinfer*" "libnvonnxparsers*" "python3-libnvinfer*"; do \
+           printf 'Package: %s\nPin: version 10.16.2.10-1*\nPin-Priority: 1001\n\n' "$packages"; \
+         done > /etc/apt/preferences.d/jetpack.pref \
+      && printf 'Package: libcudnn9*\nPin: version 9.20.0.46-1\nPin-Priority: 1001\n' >> /etc/apt/preferences.d/jetpack.pref \
       && apt-get update \
       && if [ "$DOCKER_BUILD_VARIANT" = "jetson" ]; then \
-           apt-get install -y cuda-toolkit-13-2 \
-             libcudnn9-cuda-13=9.20.0.46-1 libcudnn9-headers-cuda-13=9.20.0.46-1 \
-             libcudnn9-dev-cuda-13=9.20.0.46-1 \
-             tensorrt=10.16.2.10-1+cuda13.2; \
+           apt-get install -y cuda-toolkit-13-2 libcudnn9-dev-cuda-13 tensorrt; \
          else \
-           apt-get install -y tensorrt=10.16.2.10-1+cuda13.2; \
+           apt-get install -y tensorrt; \
          fi \
       && rm -rf /var/lib/apt/lists/*; \
     fi
